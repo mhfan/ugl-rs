@@ -16,9 +16,9 @@ keywords = [ "ugl", "microgl", "vector-graphic" ]
 
 [features]
 default = [ "f32", "fixed", "std" ]
+native-float = [ "f32" ]
 f32 = [ "dep:libm" ]
 fixed = []
-native-float = [ "f32" ]
 std = []
 
 [dependencies]
