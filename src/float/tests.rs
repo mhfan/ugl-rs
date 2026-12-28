@@ -86,13 +86,17 @@ impl<const EDGES: usize, const WIDTH: usize> AnalyticBuffers<EDGES, WIDTH> {
             next().min(source_alpha), source_alpha).unwrap();
         let terms = solid_blend_terms(source, coverage);
         let mut actual = [0_u8; 12];
-        for pixel in actual.chunks_exact_mut(4) {
+        let (pixels, remainder) = actual.as_chunks_mut::<4>();
+        debug_assert!(remainder.is_empty());
+        for pixel in pixels {
             let alpha = next();
             pixel.copy_from_slice(&[
                 next().min(alpha), next().min(alpha), next().min(alpha), alpha]);
         }
         let mut expected = actual;
-        for pixel in expected.chunks_exact_mut(4) {
+        let (pixels, remainder) = expected.as_chunks_mut::<4>();
+        debug_assert!(remainder.is_empty());
+        for pixel in pixels {
             for (destination, source) in pixel[..3].iter_mut().zip(terms.0) {
                 *destination = source.saturating_add(
                     mul_div_255(*destination, terms.2));
@@ -136,7 +140,9 @@ impl<const EDGES: usize, const WIDTH: usize> AnalyticBuffers<EDGES, WIDTH> {
     for len in 1..=5 {
         for coverage in [1, 127, 254, 255] {
             let (mut actual, mut expected) = (initial, initial);
-            for (index, pixel) in expected.chunks_exact_mut(4).take(len).enumerate() {
+            let (pixels, remainder) = expected.as_chunks_mut::<4>();
+            debug_assert!(remainder.is_empty());
+            for (index, pixel) in pixels.iter_mut().take(len).enumerate() {
                 blend_sampled_pixel(pixel,
                     SequencePaint.sample(index as f32 + 0.5, 0.5), coverage);
             }
@@ -291,7 +297,9 @@ impl<const EDGES: usize, const WIDTH: usize> AnalyticBuffers<EDGES, WIDTH> {
             },
             dash_points: &mut dash_points, dash_contours: &mut dash_contours,
         }).unwrap();
-    let alpha: alloc::vec::Vec<_> = pixels.chunks_exact(4).map(|pixel| pixel[3]).collect();
+    let (pixels, remainder) = pixels.as_chunks::<4>();
+    debug_assert!(remainder.is_empty());
+    let alpha: alloc::vec::Vec<_> = pixels.iter().map(|pixel| pixel[3]).collect();
     assert_eq!(alpha, [128, 128, 128, 128, 0]);
 }
 

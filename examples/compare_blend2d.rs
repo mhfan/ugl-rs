@@ -151,7 +151,11 @@ fn compare(label: &str, scene: &str, reference: &[u8], actual: &[u8]) -> Result<
     }
     let mut changed_pixels = 0_usize;
     let (mut total_error, mut maximum_error) = (0_u64, 0_u8);
-    for (expected, rendered) in reference.chunks_exact(4).zip(actual.chunks_exact(4)) {
+    let (reference, reference_remainder) = reference.as_chunks::<4>();
+    let (actual, actual_remainder) = actual.as_chunks::<4>();
+    debug_assert!(reference_remainder.is_empty());
+    debug_assert!(actual_remainder.is_empty());
+    for (expected, rendered) in reference.iter().zip(actual) {
         let mut changed = false;
         for (&expected, &rendered) in expected.iter().zip(rendered) {
             let error = expected.abs_diff(rendered);
@@ -308,7 +312,9 @@ fn run_f32() -> Result<(), String> {
     timings.sort_by(f64::total_cmp);
 
     if matches!(operation, Operation::BuildMask) {
-        for (pixel, &coverage) in pixels.chunks_exact_mut(4).zip(&mask_data) {
+        let (pixels, remainder) = pixels.as_chunks_mut::<4>();
+        debug_assert!(remainder.is_empty());
+        for (pixel, &coverage) in pixels.iter_mut().zip(&mask_data) {
             pixel.fill(coverage);
         }
     }
@@ -540,7 +546,9 @@ fn run_fixed() -> Result<(), String> {
     timings.sort_by(f64::total_cmp);
 
     if matches!(operation, Operation::BuildMask) {
-        for (pixel, &coverage) in pixels.chunks_exact_mut(4).zip(&mask_data) {
+        let (pixels, remainder) = pixels.as_chunks_mut::<4>();
+        debug_assert!(remainder.is_empty());
+        for (pixel, &coverage) in pixels.iter_mut().zip(&mask_data) {
             pixel.fill(coverage);
         }
     }

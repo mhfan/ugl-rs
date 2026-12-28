@@ -608,9 +608,9 @@ impl<M, S> CoverageSink for MaskClipSink<'_, M, S>
 fn equal_prefix(bytes: &[u8], value: u8) -> usize {
     let repeated = u64::from(value) * 0x0101_0101_0101_0101;
     let mut length = 0;
-    let mut chunks = bytes.chunks_exact(8);
-    for chunk in &mut chunks {
-        if u64::from_ne_bytes(chunk.try_into().unwrap()) != repeated { break; }
+    let (chunks, _remainder) = bytes.as_chunks::<8>();
+    for chunk in chunks {
+        if u64::from_ne_bytes(*chunk) != repeated { break; }
         length += 8;
     }
     for &byte in &bytes[length..] {

@@ -308,7 +308,9 @@ use crate::common::{color::{PremulRGBA, PremulSRGBA8, SRGBA},
             row_area: &mut row_area, strip_offsets: &mut strip_offsets,
             strip_indices: &mut strip_indices,
         }).unwrap();
-    assert!(pixels.chunks_exact(4).any(|pixel| pixel[3] != 0));
+    let (pixels, remainder) = pixels.as_chunks::<4>();
+    debug_assert!(remainder.is_empty());
+    assert!(pixels.iter().any(|pixel| pixel[3] != 0));
 
     let mut untouched = [17; 6 * 6 * 4];
     assert_eq!(render_stroke_path(&path, &SolidPaint::new(SRGBA::white()),
@@ -362,7 +364,9 @@ use crate::common::{color::{PremulRGBA, PremulSRGBA8, SRGBA},
             row_area: &mut row_area, strip_offsets: &mut strip_offsets,
             strip_indices: &mut strip_indices,
         }).unwrap();
-    let alpha: alloc::vec::Vec<_> = pixels.chunks_exact(4).map(|pixel| pixel[3]).collect();
+    let (pixels, remainder) = pixels.as_chunks::<4>();
+    debug_assert!(remainder.is_empty());
+    let alpha: alloc::vec::Vec<_> = pixels.iter().map(|pixel| pixel[3]).collect();
     assert_eq!(alpha, [128, 128, 128, 128, 0]);
 }
 

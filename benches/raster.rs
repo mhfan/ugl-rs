@@ -120,7 +120,9 @@ impl CoverageSink for SolidBufferSink<'_> {
         let source = self.color.map(|channel| scale(channel, coverage));
         let start = y as usize * self.stride + x as usize * 4;
         let end = start + len as usize * 4;
-        for pixel in self.pixels[start..end].chunks_exact_mut(4) {
+        let (pixels, remainder) = self.pixels[start..end].as_chunks_mut::<4>();
+        debug_assert!(remainder.is_empty());
+        for pixel in pixels {
             for channel in 0..3 {
                 pixel[channel] = source[channel]
                     .saturating_add(scale(pixel[channel], u8::MAX - alpha));
