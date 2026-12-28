@@ -32,7 +32,8 @@ fn blend_sampled_span<S: PaintSampler>(target: &mut Pixmap<'_>,
                 x as usize * BYTES_PER_PIXEL as usize;
     let end = start + len as usize * BYTES_PER_PIXEL as usize;
     let bytes = &mut target.as_bytes_mut()[start..end];
-    let mut quads = bytes.chunks_exact_mut(16);
+    let (quads, remainder) = bytes.as_chunks_mut::<16>();
+    let mut quads = quads.iter_mut();
     let mut pending = [PremulSRGBA8::zeroed(); 4];
     let mut pending_len = 0;
     sampler.sample_span(x, y, len, |color| {
@@ -44,9 +45,9 @@ fn blend_sampled_span<S: PaintSampler>(target: &mut Pixmap<'_>,
             pending_len = 0;
         }
     });
-    let remainder = quads.into_remainder();
     debug_assert_eq!(remainder.len(), pending_len * 4);
-    for (pixel, color) in remainder.chunks_exact_mut(4).zip(pending[..pending_len].iter()) {
+    for (pixel, color) in remainder.as_chunks_mut::<4>().0.iter_mut()
+        .zip(pending[..pending_len].iter()) {
         blend_sampled_pixel(pixel, *color, coverage);
     }
 }

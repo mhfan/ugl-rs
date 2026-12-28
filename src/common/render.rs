@@ -192,9 +192,9 @@ pub(crate) fn blend_solid_bytes(bytes: &mut [u8],
         (product + ((product >> 8) & 0x00ff_00ff_00ff_00ff)) >> 8 &
             0x00ff_00ff_00ff_00ff
     };
-    let mut pairs = bytes.chunks_exact_mut(8);
-    for pair in &mut pairs {
-        let destination = u64::from_le_bytes(pair.try_into().unwrap());
+    let (pairs, remainder) = bytes.as_chunks_mut::<8>();
+    for pair in pairs {
+        let destination = u64::from_le_bytes(*pair);
         let result = if destination == 0 { source_pair } else {
             let rb = scale_lanes(destination & 0x00ff_00ff_00ff_00ff);
             let ag = scale_lanes((destination >> 8) & 0x00ff_00ff_00ff_00ff) << 8;
@@ -202,7 +202,6 @@ pub(crate) fn blend_solid_bytes(bytes: &mut [u8],
         };
         pair.copy_from_slice(&result.to_le_bytes());
     }
-    let remainder = pairs.into_remainder();
     if remainder.len() == 4 {
         let destination = u32::from_le_bytes(remainder.try_into().unwrap()) as u64;
         let rb = scale_lanes(destination & 0x00ff_00ff);
@@ -227,16 +226,15 @@ pub(crate) fn blend_sampled_pixel(pixel: &mut [u8], color: PremulSRGBA8,
     pixel[3] = alpha.saturating_add(mul_div_255(pixel[3], inverse));
 }
 
-pub(crate) fn blend_sampled_quad(pixels: &mut [u8], colors: [PremulSRGBA8; 4],
+pub(crate) fn blend_sampled_quad(pixels: &mut [u8; 16], colors: [PremulSRGBA8; 4],
     coverage: u8) {
-    debug_assert_eq!(pixels.len(), 16);
-    if coverage == u8::MAX && pixels == [0; 16] {
-        for (pixel, color) in pixels.chunks_exact_mut(4).zip(colors) {
+    if coverage == u8::MAX && *pixels == [0; 16] {
+        for (pixel, color) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(colors) {
             pixel.copy_from_slice(&color.to_array());
         }
         return;
     }
-    for (pixel, color) in pixels.chunks_exact_mut(4).zip(colors) {
+    for (pixel, color) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(colors) {
         blend_sampled_pixel(pixel, color, coverage);
     }
 }

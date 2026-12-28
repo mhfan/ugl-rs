@@ -42,7 +42,8 @@ impl Pixmap<'_> {
                     x as usize * BYTES_PER_PIXEL as usize;
         let end = start + len as usize * BYTES_PER_PIXEL as usize;
         let bytes = &mut self.as_bytes_mut()[start..end];
-        let mut quads = bytes.chunks_exact_mut(16);
+        let (quads, remainder) = bytes.as_chunks_mut::<16>();
+        let mut quads = quads.iter_mut();
         let mut pending = [PremulSRGBA8::zeroed(); 4];
         let mut pending_len = 0;
         sampler.sample_span(x as f32 + 0.5, y as f32 + 0.5, 1.0, 0.0, len, |color| {
@@ -51,15 +52,15 @@ impl Pixmap<'_> {
             if pending_len == 4 {
                 let pixels = quads.next().expect("sampler emitted too many span pixels");
                 if mode == CompositeMode::SrcOver { blend_sampled_quad(pixels, pending, coverage); }
-                else { for (pixel, color) in pixels.chunks_exact_mut(4).zip(pending) {
+                else { for (pixel, color) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(pending) {
                     composite_mode_pixel(pixel, color, coverage, mode);
                 } }
                 pending_len = 0;
             }
         });
-        let remainder = quads.into_remainder();
         debug_assert_eq!(remainder.len(), pending_len * 4);
-        for (pixel, color) in remainder.chunks_exact_mut(4).zip(pending[..pending_len].iter()) {
+        for (pixel, color) in remainder.as_chunks_mut::<4>().0.iter_mut()
+            .zip(pending[..pending_len].iter()) {
             if mode == CompositeMode::SrcOver { blend_sampled_pixel(pixel, *color, coverage); }
             else { composite_mode_pixel(pixel, *color, coverage, mode); }
         }

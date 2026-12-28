@@ -996,8 +996,14 @@ impl<'target> Canvas<'target> {
         };
         let (left_mask, right_mask, combined) = (
             render(&left, None), render(&right, None), render(&left, Some(&right)));
-        for ((left, right), combined) in left_mask.chunks_exact(4)
-            .zip(right_mask.chunks_exact(4)).zip(combined.chunks_exact(4)) {
+        let (left, left_remainder) = left_mask.as_chunks::<4>();
+        let (right, right_remainder) = right_mask.as_chunks::<4>();
+        let (combined, combined_remainder) = combined.as_chunks::<4>();
+        debug_assert!(left_remainder.is_empty());
+        debug_assert!(right_remainder.is_empty());
+        debug_assert!(combined_remainder.is_empty());
+        for ((left, right), combined) in left.iter()
+            .zip(right).zip(combined) {
             let expected = (u16::from(left[3]) * u16::from(right[3]) + 127)
                 .div_euclid(255) as u8;
             assert_eq!(combined, &[expected, 0, 0, expected]);
@@ -1030,7 +1036,7 @@ impl<'target> Canvas<'target> {
             let mut canvas = Canvas::new(WIDTH as _, HEIGHT as _).unwrap();
             canvas.set_clip_path(path).unwrap().set_color(SRGBA::red())
                 .fill(&full_path).unwrap();
-            canvas.target().as_bytes().chunks_exact(4).map(|pixel| pixel[3])
+            canvas.target().as_bytes().as_chunks::<4>().0.iter().map(|pixel| pixel[3])
                 .collect::<Vec<_>>()
         });
 
@@ -1120,7 +1126,9 @@ impl<'target> Canvas<'target> {
                 }
                 canvas.target_mut().as_bytes_mut().fill(0);
                 canvas.fill(&full_path).unwrap();
-                for (index, pixel) in canvas.target().as_bytes().chunks_exact(4).enumerate() {
+                let (pixels, remainder) = canvas.target().as_bytes().as_chunks::<4>();
+                debug_assert!(remainder.is_empty());
+                for (index, pixel) in pixels.iter().enumerate() {
                     let expected = match &reference {
                         ReferenceClip::None => u8::MAX,
                         ReferenceClip::Rect(rect) => round_div_u32(255 *
